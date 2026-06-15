@@ -14,6 +14,21 @@ The project runs in three stages:
 2. **Model Training** — trains 4 classifiers (Logistic Regression, Random Forest, XGBoost, Neural Network) on the synthetic match data with 5-fold stratified cross-validation, then combines them into a CV-accuracy-weighted ensemble.
 3. **Tournament Simulation** — runs a Monte Carlo simulation of the entire World Cup bracket (group stage → Round of 32 → Round of 16 → Quarterfinals → Semifinals → Final), using the ensemble to drive match outcome probabilities across thousands of simulated tournaments.
 
+Optionally, a **live data mode** (`--live`) pulls real, in-progress World Cup 2026 results so the simulation is seeded with actual completed matches and only simulates what's left to be played.
+
+---
+
+## Data Sources
+
+| Field | Source |
+|-------|--------|
+| FIFA World Ranking | Official FIFA/Coca-Cola Men's World Ranking (verified top 20, 11 Jun 2026); remaining teams ordered by live Elo rank |
+| ELO Rating | [eloratings.net](https://www.eloratings.net/) World Football Elo Ratings (live) |
+| WC Titles / Finals | Historical record (official FIFA World Cup results) |
+| Group Draw | Real confirmed FIFA World Cup 2026 draw (48 teams, 12 groups) |
+| Live Scores / Standings | [football-data.org](https://www.football-data.org/) API (`--live` mode) |
+| Goal averages, win/draw %, betting odds | Estimated baseline figures (not yet sourced from a live odds/stats feed) |
+
 ---
 
 ## Features
@@ -37,7 +52,9 @@ The project runs in three stages:
 ├── data_pipeline.py    # Team features, strength index, synthetic match dataset
 ├── models.py           # 4 ML models, training/eval, ensemble prediction
 ├── simulation.py        # Monte Carlo tournament simulator (group + knockout)
+├── live_data.py          # Live World Cup 2026 results (football-data.org)
 ├── main.py              # CLI entry point — runs the full pipeline
+├── update_report.py      # Refreshes the HTML report with live-seeded predictions
 ├── FIFA_WC_2026_Prediction_Report.html  # Standalone results dashboard
 └── requirements.txt
 ```
@@ -62,6 +79,7 @@ python main.py --sims 10000
 |------|---------|-------------|
 | `--sims` | `5000` | Number of Monte Carlo tournament simulations |
 | `--seed` | `2026` | Random seed for reproducibility |
+| `--live` | off | Seed the simulation with real, live World Cup 2026 results (see [Live Data Mode](#live-data-mode)) |
 
 Running `main.py` will:
 1. Build the team feature dataset and synthetic match dataset
@@ -70,6 +88,35 @@ Running `main.py` will:
 4. Print the full 48-team prediction table, predicted champion/runner-up/3rd place, and model performance summary
 
 To view the visual report, simply open `FIFA_WC_2026_Prediction_Report.html` in any browser.
+
+---
+
+## Live Data Mode
+
+While the 2026 World Cup is underway, the pipeline can pull real match results and standings from the [football-data.org](https://www.football-data.org/) API and seed the simulation with them — already-played group matches are locked in with their real scores, and only the remaining fixtures are simulated.
+
+**Setup:**
+1. Get a free API key from [football-data.org](https://www.football-data.org/client/register)
+2. Create a `.env` file in the project root (already gitignored):
+   ```
+   FOOTBALL_DATA_ORG_KEY=your_key_here
+   ```
+
+**Usage:**
+```bash
+# Print live-seeded predictions to the console
+python main.py --live --sims 10000
+
+# Refresh the HTML report's top-20 table and podium with live-seeded predictions
+python update_report.py --sims 10000
+```
+
+`live_data.py` can also be run standalone to print the current group-stage standings:
+```bash
+python live_data.py
+```
+
+> Note: live mode currently re-seeds the **group stage** only. The predicted knockout bracket and group qualification markers in the HTML report remain illustrative.
 
 ---
 
@@ -96,24 +143,24 @@ Each model predicts match outcome probabilities for **away win (-1)**, **draw (0
 
 ## Sample Results
 
-Based on a 5,000-simulation run, the top predicted contenders:
+Based on a 2,000-simulation run (live-seeded with real, in-progress World Cup 2026 group-stage results), the top predicted contenders:
 
 | Rank | Team | Group | FIFA Rank | Win Probability | Reach Final | Reach Semifinal |
 |------|------|-------|-----------|------------------|--------------|------------------|
-| 1 | 🇪🇸 Spain | H | 1 | 19.8% | 38.2% | 62.4% |
-| 2 | 🇫🇷 France | I | 3 | 16.4% | 33.1% | 57.2% |
-| 3 | 🇧🇷 Brazil | C | 6 | 12.1% | 26.8% | 50.3% |
-| 4 | 🇦🇷 Argentina | J | 1 | 10.3% | 23.4% | 46.1% |
-| 5 | 🇩🇪 Germany | E | 3 | 8.7% | 19.6% | 41.2% |
+| 1 | 🇦🇷 Argentina | J | 1 | 14.8% | 14.8% | 23.6% |
+| 2 | 🇪🇸 Spain | H | 2 | 14.6% | 14.6% | 20.6% |
+| 3 | 🇫🇷 France | I | 3 | 9.3% | 9.3% | 14.0% |
+| 4 | 🏴 England | L | 4 | 8.2% | 8.2% | 13.6% |
+| 5 | 🇧🇷 Brazil | C | 6 | 6.9% | 6.9% | 11.5% |
 
 ### Model Performance (5-fold CV Accuracy)
 
 | Model | CV Accuracy | F1 Score |
 |-------|-------------|----------|
-| Logistic Regression | 63.3% | 0.491 |
-| XGBoost | 53.8% | 0.503 |
-| Neural Network (MLP) | 52.4% | 0.496 |
-| Random Forest | 51.1% | 0.481 |
+| Logistic Regression | 60.5% | 0.459 |
+| XGBoost | 60.2% | 0.472 |
+| Neural Network (MLP) | 60.5% | 0.458 |
+| Random Forest | 42.4% | 0.447 |
 
 *Results will vary slightly with different `--sims` and `--seed` values.*
 
@@ -131,7 +178,7 @@ Based on a 5,000-simulation run, the top predicted contenders:
 
 ## Disclaimer
 
-This project is for **educational and entertainment purposes only**. Predictions are based on synthetic data, approximated ELO ratings, and simplified statistical models — they are not intended for betting or any real-world decision making.
+This project is for **educational and entertainment purposes only**. While team rankings and ELO ratings are real, match outcomes are driven by a synthetic training dataset and simplified statistical models — predictions are not intended for betting or any real-world decision making.
 
 ---
 

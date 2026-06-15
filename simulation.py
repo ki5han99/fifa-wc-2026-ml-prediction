@@ -19,6 +19,7 @@ from typing import Dict, List, Tuple, Optional
 
 from data_pipeline import build_team_features, build_match_dataset, get_feature_columns
 from models import build_models, train_and_evaluate, ensemble_predict, build_feature_vector
+import live_data
 
 
 # ─────────────────────────────────────────────
@@ -91,10 +92,14 @@ def simulate_group_stage(
     team_df: pd.DataFrame,
     feat_cols: list,
     classes: np.ndarray,
-    rng: np.random.Generator
+    rng: np.random.Generator,
+    live_state: Optional[Dict[str, dict]] = None
 ) -> Tuple[Dict[str, str], Dict[str, str], List[dict]]:
     """
     Simulate all group stage matches (round-robin within each group).
+    If `live_state` is provided (from live_data.get_group_stage_state),
+    each group's standings are seeded with real completed results and
+    only the remaining fixtures are simulated.
     Returns:
       - group_winners: {group_id: team}
       - group_runners_up: {group_id: team}
@@ -105,12 +110,19 @@ def simulate_group_stage(
     all_third = []
 
     for grp_id, teams in groups.items():
-        standings = {t: {"pts": 0, "gd": 0, "gs": 0} for t in teams}
+        if live_state and grp_id in live_state:
+            standings = {t: dict(s) for t, s in live_state[grp_id]["standings"].items()}
+            played_pairs = live_state[grp_id]["played_pairs"]
+        else:
+            standings = {t: {"pts": 0, "gd": 0, "gs": 0} for t in teams}
+            played_pairs = set()
 
-        # Round-robin: 6 matches
+        # Round-robin: 6 matches (already-played pairs are skipped)
         for i in range(len(teams)):
             for j in range(i + 1, len(teams)):
                 t1, t2 = teams[i], teams[j]
+                if frozenset((t1, t2)) in played_pairs:
+                    continue
                 x = build_feature_vector(t1, t2, team_df, feat_cols)
                 proba = ensemble_predict(models_results, x, classes)
 
@@ -215,15 +227,29 @@ def simulate_knockout(
 
 def run_tournament_simulation(
     n_simulations: int = 10000,
-    seed: int = 2026
+    seed: int = 2026,
+    use_live_data: bool = False
 ) -> dict:
     """
     Run the full Monte Carlo simulation.
+    If `use_live_data` is True, fetches real World Cup 2026 group-stage
+    results (via live_data.py) and seeds the simulation with them —
+    only fixtures that haven't been played yet are simulated.
     Returns aggregated win probabilities and stage-by-stage reach rates.
     """
     print(f"\n{'='*60}")
     print(f"  Running {n_simulations:,} Monte Carlo tournament simulations")
     print(f"{'='*60}")
+
+    live_state = None
+    if use_live_data:
+        print("\n[0/3] Fetching live World Cup 2026 results...")
+        live_state = live_data.get_group_stage_state(GROUPS)
+        played = sum(len(v["played_pairs"]) for v in live_state.values())
+        if played:
+            print(f"    {played} group-stage match(es) already played — seeding simulation with real results")
+        else:
+            print("    No completed matches found / live data unavailable — simulating from scratch")
 
     # Prepare data & models
     team_df = build_team_features()
@@ -259,7 +285,7 @@ def run_tournament_simulation(
 
         # Group stage
         g_winners, g_runners, best_third = simulate_group_stage(
-            GROUPS, models_results, team_df, feat_cols, classes, rng
+            GROUPS, models_results, team_df, feat_cols, classes, rng, live_state=live_state
         )
 
         # Build R32 bracket (32 teams: 24 group qualifiers + 8 best 3rd)

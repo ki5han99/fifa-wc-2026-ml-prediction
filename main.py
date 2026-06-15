@@ -13,6 +13,8 @@ Usage:
   python main.py                    # 5,000 simulations (fast)
   python main.py --sims 10000       # 10,000 simulations (recommended)
   python main.py --sims 50000       # 50,000 simulations (thorough, ~5 min)
+  python main.py --live             # seed with real, live WC 2026 results
+                                     # (requires FOOTBALL_DATA_ORG_KEY in .env)
 
 Requirements:
   pip install pandas numpy scikit-learn xgboost
@@ -26,6 +28,9 @@ def main():
     parser = argparse.ArgumentParser(description="FIFA World Cup 2026 ML Predictor")
     parser.add_argument("--sims", type=int, default=5000, help="Number of Monte Carlo simulations (default: 5000)")
     parser.add_argument("--seed", type=int, default=2026, help="Random seed (default: 2026)")
+    parser.add_argument("--live", action="store_true",
+                         help="Seed the simulation with real, live World Cup 2026 results "
+                              "(requires FOOTBALL_DATA_ORG_KEY in .env)")
     args = parser.parse_args()
 
     print("\n" + "╔" + "═"*60 + "╗")
@@ -39,7 +44,8 @@ def main():
 
     sim_output = run_tournament_simulation(
         n_simulations=args.sims,
-        seed=args.seed
+        seed=args.seed,
+        use_live_data=args.live
     )
 
     df = sim_output["results_df"]
