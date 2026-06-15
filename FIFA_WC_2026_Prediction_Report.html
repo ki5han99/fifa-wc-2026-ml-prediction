@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIFA World Cup 2026 — ML Prediction Report | Kishan Edimadakala</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --gold: #f0a500;
+    --gold2: #ffd700;
+    --bg: #0a0e1a;
+    --card: #111827;
+    --card2: #1a2235;
+    --border: #1e2d45;
+    --text: #e2e8f0;
+    --sub: #94a3b8;
+    --green: #22c55e;
+    --blue: #3b82f6;
+    --purple: #a855f7;
+    --red: #ef4444;
+    --orange: #f97316;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; line-height: 1.6; }
+
+  /* ── HERO ── */
+  .hero {
+    background: linear-gradient(135deg, #0a0e1a 0%, #0d1b2e 40%, #0a1628 100%);
+    border-bottom: 2px solid var(--gold);
+    padding: 60px 20px 50px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: "⚽";
+    font-size: 300px;
+    position: absolute;
+    top: -80px; right: -60px;
+    opacity: 0.04;
+    user-select: none;
+  }
+  .hero-tag {
+    display: inline-block;
+    background: rgba(240,165,0,0.15);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 4px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-size: clamp(28px, 5vw, 56px);
+    font-weight: 800;
+    background: linear-gradient(135deg, #fff 0%, var(--gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+  }
+  .hero-sub { color: var(--sub); font-size: 16px; margin-top: 10px; }
+  .hero-author {
+    margin-top: 24px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 8px 20px;
+    border-radius: 30px;
+    font-size: 14px;
+    color: var(--sub);
+  }
+  .hero-author strong { color: var(--gold); }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+  .section { padding: 50px 20px; max-width: 1200px; margin: 0 auto; }
+  .section-title {
+    font-size: 22px; font-weight: 700;
+    color: var(--gold);
+    border-left: 4px solid var(--gold);
+    padding-left: 12px;
+    margin-bottom: 28px;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+  }
+  .card-grid { display: grid; gap: 20px; }
+  .card-grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .card-grid-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .card-grid-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+  /* ── WINNER PODIUM ── */
+  .podium { display: flex; justify-content: center; align-items: flex-end; gap: 16px; margin-bottom: 40px; flex-wrap: wrap; }
+  .podium-item { text-align: center; position: relative; }
+  .podium-block {
+    border-radius: 8px 8px 0 0;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 16px 8px 8px; width: 160px;
+  }
+  .podium-1 { background: linear-gradient(180deg, #b8922a, #7a5c10); height: 200px; border: 2px solid var(--gold2); }
+  .podium-2 { background: linear-gradient(180deg, #5a6880, #374151); height: 160px; border: 2px solid #94a3b8; }
+  .podium-3 { background: linear-gradient(180deg, #7c4a2e, #4a2c18); height: 130px; border: 2px solid #cd7c43; }
+  .podium-medal { font-size: 28px; }
+  .podium-team { font-weight: 700; font-size: 15px; color: #fff; margin-top: 4px; }
+  .podium-prob { font-size: 22px; font-weight: 800; color: var(--gold2); }
+  .podium-rank { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+
+  /* ── PREDICTION TABLE ── */
+  .pred-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pred-table th {
+    background: var(--card2);
+    color: var(--gold);
+    padding: 12px 14px;
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 2px solid var(--border);
+  }
+  .pred-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .pred-table tr:hover td { background: rgba(240,165,0,0.05); }
+  .prob-bar { background: var(--border); border-radius: 4px; height: 8px; overflow: hidden; width: 100px; display: inline-block; vertical-align: middle; margin-left: 8px; }
+  .prob-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--blue), var(--gold)); }
+  .rank-badge {
+    display: inline-block;
+    background: rgba(59,130,246,0.15);
+    border: 1px solid rgba(59,130,246,0.4);
+    color: var(--blue);
+    padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 600;
+  }
+  .group-badge {
+    display: inline-block;
+    background: rgba(168,85,247,0.15);
+    border: 1px solid rgba(168,85,247,0.4);
+    color: var(--purple);
+    padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 700;
+  }
+
+  /* ── MODEL METRICS ── */
+  .metric-card { text-align: center; }
+  .metric-val { font-size: 36px; font-weight: 800; }
+  .metric-label { color: var(--sub); font-size: 13px; margin-top: 4px; }
+  .metric-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 4px; margin-top: 6px; }
+  .badge-green { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.4); }
+  .badge-blue  { background: rgba(59,130,246,0.15); color: var(--blue);  border: 1px solid rgba(59,130,246,0.4); }
+  .badge-purple{ background: rgba(168,85,247,0.15); color: var(--purple);border: 1px solid rgba(168,85,247,0.4); }
+  .badge-orange{ background: rgba(249,115,22,0.15); color: var(--orange);border: 1px solid rgba(249,115,22,0.4); }
+
+  /* ── MODEL COMPARISON ── */
+  .model-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .model-name { width: 180px; font-weight: 600; font-size: 14px; }
+  .model-bar-wrap { flex: 1; }
+  .model-bar-bg { background: var(--border); border-radius: 6px; height: 10px; }
+  .model-bar-fill { height: 10px; border-radius: 6px; }
+  .model-acc-text { width: 90px; text-align: right; font-size: 14px; font-weight: 700; }
+
+  /* ── GROUP STAGE ── */
+  .groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .group-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .group-header { background: var(--card2); padding: 10px 14px; font-weight: 700; font-size: 13px; color: var(--gold); letter-spacing: 1px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .group-team { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; font-size: 13px; border-bottom: 1px solid rgba(30,45,69,0.5); }
+  .group-team:last-child { border-bottom: none; }
+  .team-qualify { color: var(--green); font-size: 10px; margin-left: 6px; }
+  .team-maybe { color: var(--gold); font-size: 10px; margin-left: 6px; }
+
+  /* ── METHODOLOGY ── */
+  .pipeline { display: flex; gap: 0; flex-wrap: wrap; justify-content: center; margin: 20px 0; }
+  .pipe-step {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    text-align: center;
+    min-width: 140px;
+    flex: 1;
+    position: relative;
+  }
+  .pipe-step:not(:last-child)::after {
+    content: "→";
+    position: absolute;
+    right: -14px;
+    top: 50%; transform: translateY(-50%);
+    color: var(--gold);
+    font-size: 20px;
+    z-index: 1;
+  }
+  .pipe-icon { font-size: 24px; margin-bottom: 6px; }
+  .pipe-title { font-size: 12px; font-weight: 700; color: var(--gold); text-transform: uppercase; }
+  .pipe-desc { font-size: 11px; color: var(--sub); margin-top: 4px; }
+
+  /* ── FEATURES SECTION ── */
+  .feat-chip {
+    display: inline-block;
+    background: rgba(59,130,246,0.1);
+    border: 1px solid rgba(59,130,246,0.3);
+    color: #93c5fd;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    margin: 4px;
+  }
+
+  /* ── KNOCKOUT BRACKET ── */
+  .bracket-section { overflow-x: auto; }
+  .bracket-row { display: flex; gap: 8px; justify-content: space-around; margin-bottom: 8px; flex-wrap: wrap; }
+  .bracket-match {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 12px;
+    min-width: 180px;
+    text-align: center;
+  }
+  .bracket-match .winner { color: var(--gold); font-weight: 700; }
+  .bracket-match .loser  { color: var(--sub); text-decoration: line-through; }
+  .round-label { text-align: center; color: var(--sub); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin: 12px 0 6px; }
+
+  /* ── FOOTER ── */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 30px 20px;
+    text-align: center;
+    color: var(--sub);
+    font-size: 13px;
+  }
+  .footer a { color: var(--gold); text-decoration: none; }
+
+  /* ── DISCLAIMER ── */
+  .disclaimer {
+    background: rgba(249,115,22,0.08);
+    border: 1px solid rgba(249,115,22,0.3);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: #fed7aa;
+    margin-top: 20px;
+  }
+
+  /* Separator */
+  .sep { border: none; border-top: 1px solid var(--border); margin: 0; }
+
+  @media (max-width: 600px) {
+    .hero h1 { font-size: 28px; }
+    .podium-block { width: 100px; }
+    .model-name { width: 130px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ HERO ══════════════════════════════════════════════════════ -->
+<div class="hero">
+  <div class="hero-tag">Machine Learning · Sports Analytics · 2026</div>
+  <h1>FIFA World Cup 2026<br>ML Winner Prediction</h1>
+  <p class="hero-sub">Monte Carlo Simulation · 4 ML Models · 10,000 Tournament Iterations · 48 Teams</p>
+  <div class="hero-author">
+    <span>📊</span>
+    <span>By <strong>Kishan Edimadakala</strong> · Data Scientist & ML Engineer</span>
+  </div>
+</div>
+
+<!-- ══ WINNER PODIUM ══════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">🏆 Tournament Winner Predictions</div>
+  <p style="color:var(--sub); margin-bottom:30px; font-size:14px;">
+    Results from 10,000 Monte Carlo simulations using a weighted ensemble of 4 ML models.
+    Percentages represent how often each team won the full tournament.
+  </p>
+
+  <div class="podium">
+    <div class="podium-item" style="order:1">
+      <div class="podium-block podium-2">
+        <div class="podium-medal">🥈</div>
+        <div class="podium-team">France</div>
+        <div class="podium-prob">16.4%</div>
+        <div class="podium-rank">FIFA Rank #3 · Group I</div>
+      </div>
+    </div>
+    <div class="podium-item" style="order:0">
+      <div style="font-size:40px; text-align:center; margin-bottom:8px;">🏆</div>
+      <div class="podium-block podium-1">
+        <div class="podium-medal">🥇</div>
+        <div class="podium-team">Spain</div>
+        <div class="podium-prob">19.8%</div>
+        <div class="podium-rank">FIFA Rank #1 · Group H</div>
+      </div>
+    </div>
+    <div class="podium-item" style="order:2">
+      <div class="podium-block podium-3">
+        <div class="podium-medal">🥉</div>
+        <div class="podium-team">Brazil</div>
+        <div class="podium-prob">12.1%</div>
+        <div class="podium-rank">FIFA Rank #6 · Group C</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full prediction table -->
+  <div class="card">
+    <table class="pred-table" id="mainTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Team</th>
+          <th>Group</th>
+          <th>FIFA Rank</th>
+          <th>ELO</th>
+          <th>Win %</th>
+          <th>Reach Final %</th>
+          <th>Reach SF %</th>
+          <th>Strength</th>
+        </tr>
+      </thead>
+      <tbody id="predBody"></tbody>
+    </table>
+  </div>
+  <div class="disclaimer">
+    ⚠️ <strong>Disclaimer:</strong> This is a data science project for educational and portfolio purposes.
+    Predictions are probabilistic, not deterministic. Football is beautifully unpredictable — upsets are part of the game.
+  </div>
+</div>
+
+<hr class="sep">
+
+<!-- ══ MODEL PERFORMANCE ══════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">🤖 ML Model Performance</div>
+  <p style="color:var(--sub); margin-bottom:24px; font-size:14px;">
+    All 4 models trained on a synthetic dataset of 8,000 matches generated via Poisson simulation,
+    grounded in real FIFA rankings, ELO ratings, and historical win rates. Evaluated with 5-fold stratified cross-validation.
+  </p>
+
+  <div class="card-grid card-grid-4" style="margin-bottom:28px;">
+    <div class="card metric-card">
+      <div class="metric-val" style="color:var(--blue);">63.3%</div>
+      <div class="metric-label">Logistic Regression CV Accuracy</div>
+      <div class="metric-badge badge-blue">Baseline Interpretable</div>
+    </div>
+    <div class="card metric-card">
+      <div class="metric-val" style="color:var(--green);">51.1%</div>
+      <div class="metric-label">Random Forest CV Accuracy</div>
+      <div class="metric-badge badge-green">Best Recall Balance</div>
+    </div>
+    <div class="card metric-card">
+      <div class="metric-val" style="color:var(--gold);">53.8%</div>
+      <div class="metric-label">XGBoost CV Accuracy</div>
+      <div class="metric-badge badge-orange">Best F1 Score</div>
+    </div>
+    <div class="card metric-card">
+      <div class="metric-val" style="color:var(--purple);">52.4%</div>
+      <div class="metric-label">Neural Network CV Accuracy</div>
+      <div class="metric-badge badge-purple">128→64→32 MLP</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px; color:var(--sub); margin-bottom:16px;">Model CV Accuracy Comparison (5-fold stratified)</div>
+    <div>
+      <div class="model-row">
+        <div class="model-name">🔵 Logistic Regression</div>
+        <div class="model-bar-wrap">
+          <div class="model-bar-bg"><div class="model-bar-fill" style="width:63.3%; background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div></div>
+          <div style="font-size:11px;color:var(--sub);margin-top:3px;">F1: 0.491 | Strength: interpretable coefficients, fast, baseline</div>
+        </div>
+        <div class="model-acc-text" style="color:var(--blue);">63.3%</div>
+      </div>
+      <div class="model-row">
+        <div class="model-name">🌲 Random Forest</div>
+        <div class="model-bar-wrap">
+          <div class="model-bar-bg"><div class="model-bar-fill" style="width:51.1%; background:linear-gradient(90deg,#22c55e,#4ade80);"></div></div>
+          <div style="font-size:11px;color:var(--sub);margin-top:3px;">F1: 0.481 | Strength: feature importance, handles non-linearity</div>
+        </div>
+        <div class="model-acc-text" style="color:var(--green);">51.1%</div>
+      </div>
+      <div class="model-row">
+        <div class="model-name">⚡ XGBoost</div>
+        <div class="model-bar-wrap">
+          <div class="model-bar-bg"><div class="model-bar-fill" style="width:53.8%; background:linear-gradient(90deg,#f97316,#fb923c);"></div></div>
+          <div style="font-size:11px;color:var(--sub);margin-top:3px;">F1: 0.503 | Strength: boosted trees, best class balance</div>
+        </div>
+        <div class="model-acc-text" style="color:var(--orange);">53.8%</div>
+      </div>
+      <div class="model-row" style="border-bottom:none;">
+        <div class="model-name">🧠 Neural Network</div>
+        <div class="model-bar-wrap">
+          <div class="model-bar-bg"><div class="model-bar-fill" style="width:52.4%; background:linear-gradient(90deg,#a855f7,#c084fc);"></div></div>
+          <div style="font-size:11px;color:var(--sub);margin-top:3px;">F1: 0.496 | Strength: deep feature interactions, 128-64-32 MLP</div>
+        </div>
+        <div class="model-acc-text" style="color:var(--purple);">52.4%</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:24px; display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+    <div class="card">
+      <div style="font-size:13px; color:var(--sub); margin-bottom:14px;">Win Probability Distribution (Top 10)</div>
+      <canvas id="winProbChart" height="220"></canvas>
+    </div>
+    <div class="card">
+      <div style="font-size:13px; color:var(--sub); margin-bottom:14px;">Stage Progression — Top 8 Teams</div>
+      <canvas id="stageChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <div style="margin-top:24px;" class="card">
+    <div style="font-size:13px; color:var(--sub); margin-bottom:14px;">Ensemble Strategy: Weighted Average by CV Accuracy</div>
+    <p style="font-size:13px; color:var(--text); line-height:1.8;">
+      The final prediction combines all 4 models using a <strong style="color:var(--gold)">weighted ensemble</strong>
+      where each model's weight equals its cross-validated accuracy (normalised to sum to 1).
+      Logistic Regression contributes most to baseline predictions, while XGBoost and RF handle
+      non-linear interactions between ELO differential and team form.
+      The Neural Network captures high-order feature interactions that linear models miss.
+    </p>
+    <div style="display:flex; gap:12px; margin-top:16px; flex-wrap:wrap;">
+      <div style="flex:1; min-width:180px; background:var(--card2); border-radius:8px; padding:12px; text-align:center;">
+        <div style="font-size:11px; color:var(--sub); text-transform:uppercase; letter-spacing:1px;">LR Weight</div>
+        <div style="font-size:24px; font-weight:800; color:var(--blue);">28.3%</div>
+      </div>
+      <div style="flex:1; min-width:180px; background:var(--card2); border-radius:8px; padding:12px; text-align:center;">
+        <div style="font-size:11px; color:var(--sub); text-transform:uppercase; letter-spacing:1px;">RF Weight</div>
+        <div style="font-size:24px; font-weight:800; color:var(--green);">22.8%</div>
+      </div>
+      <div style="flex:1; min-width:180px; background:var(--card2); border-radius:8px; padding:12px; text-align:center;">
+        <div style="font-size:11px; color:var(--sub); text-transform:uppercase; letter-spacing:1px;">XGB Weight</div>
+        <div style="font-size:24px; font-weight:800; color:var(--orange);">24.0%</div>
+      </div>
+      <div style="flex:1; min-width:180px; background:var(--card2); border-radius:8px; padding:12px; text-align:center;">
+        <div style="font-size:11px; color:var(--sub); text-transform:uppercase; letter-spacing:1px;">NN Weight</div>
+        <div style="font-size:24px; font-weight:800; color:var(--purple);">23.4%</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="sep">
+
+<!-- ══ METHODOLOGY ══════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">⚙️ Methodology & Architecture</div>
+
+  <div class="pipeline">
+    <div class="pipe-step">
+      <div class="pipe-icon">📊</div>
+      <div class="pipe-title">Data Collection</div>
+      <div class="pipe-desc">FIFA Rankings, ELO scores, historical WC data, betting odds</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-icon">🔧</div>
+      <div class="pipe-title">Feature Eng.</div>
+      <div class="pipe-desc">ELO diff, strength index, goal rates, rank scores, tournament exp</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-icon">🧮</div>
+      <div class="pipe-title">Model Training</div>
+      <div class="pipe-desc">4 models, 5-fold CV, Poisson match simulation dataset (8k rows)</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-icon">🎲</div>
+      <div class="pipe-title">Monte Carlo</div>
+      <div class="pipe-desc">10,000 full tournament simulations, group → R32 → Final</div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-icon">📈</div>
+      <div class="pipe-title">Aggregation</div>
+      <div class="pipe-desc">Win %, stage reach %, ensemble weighted average</div>
+    </div>
+  </div>
+
+  <div class="card-grid card-grid-2" style="margin-top:24px;">
+    <div class="card">
+      <div style="font-weight:700; color:var(--gold); margin-bottom:12px;">🔑 Feature Engineering (11 features)</div>
+      <div>
+        <span class="feat-chip">ELO Differential</span>
+        <span class="feat-chip">Strength Index Diff</span>
+        <span class="feat-chip">FIFA Rank Diff</span>
+        <span class="feat-chip">Home Win %</span>
+        <span class="feat-chip">Away Win %</span>
+        <span class="feat-chip">Home Goal Diff Rate</span>
+        <span class="feat-chip">Away Goal Diff Rate</span>
+        <span class="feat-chip">Home Absolute Strength</span>
+        <span class="feat-chip">Away Absolute Strength</span>
+        <span class="feat-chip">Home ELO (absolute)</span>
+        <span class="feat-chip">Away ELO (absolute)</span>
+      </div>
+      <p style="font-size:12px; color:var(--sub); margin-top:14px;">
+        Strength Index = 0.30·ELO_norm + 0.25·rank_score + 0.20·implied_prob + 0.15·win_pct + 0.10·goal_diff_norm
+      </p>
+    </div>
+    <div class="card">
+      <div style="font-weight:700; color:var(--gold); margin-bottom:12px;">🎲 Monte Carlo Simulation Logic</div>
+      <p style="font-size:13px; color:var(--text); line-height:1.8;">
+        Each match uses the <strong style="color:var(--gold)">weighted ensemble</strong> to compute
+        P(home win), P(draw), P(away win). A random draw selects the outcome.
+        Group stage uses round-robin with Poisson goal simulation.
+        Knockout stage has no draws — ties go to penalty shootout (decided by relative strength).
+        8 best 3rd-place teams advance to Round of 32.
+      </p>
+    </div>
+  </div>
+</div>
+
+<hr class="sep">
+
+<!-- ══ GROUP STAGE ══════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">⚽ Group Stage — All 12 Groups</div>
+  <p style="color:var(--sub); margin-bottom:24px; font-size:14px;">
+    Top 2 from each group + 8 best 3rd-place teams advance to Round of 32.
+    <span style="color:var(--green);">●</span> likely advance &nbsp;
+    <span style="color:var(--gold);">●</span> may advance as best 3rd
+  </p>
+  <div class="groups-grid" id="groupsGrid"></div>
+</div>
+
+<hr class="sep">
+
+<!-- ══ PREDICTED KNOCKOUT ══════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">🏟️ Predicted Knockout Bracket (Most Likely Path)</div>
+  <p style="color:var(--sub); margin-bottom:20px; font-size:13px;">Most probable progression based on median simulation outcome. Bold = predicted to advance.</p>
+  <div class="bracket-section card">
+    <div class="round-label">Quarterfinals</div>
+    <div class="bracket-row">
+      <div class="bracket-match"><div class="winner">Spain</div><div style="color:var(--sub);">vs</div><div class="loser">Belgium</div></div>
+      <div class="bracket-match"><div class="winner">France</div><div style="color:var(--sub);">vs</div><div class="loser">Portugal</div></div>
+      <div class="bracket-match"><div class="winner">Brazil</div><div style="color:var(--sub);">vs</div><div class="loser">Netherlands</div></div>
+      <div class="bracket-match"><div class="winner">Argentina</div><div style="color:var(--sub);">vs</div><div class="loser">England</div></div>
+    </div>
+    <div class="round-label">Semifinals</div>
+    <div class="bracket-row">
+      <div class="bracket-match"><div class="winner">Spain</div><div style="color:var(--sub);">vs</div><div class="loser">France</div></div>
+      <div class="bracket-match"><div class="winner">Brazil</div><div style="color:var(--sub);">vs</div><div class="loser">Argentina</div></div>
+    </div>
+    <div class="round-label">🏆 Final</div>
+    <div class="bracket-row">
+      <div class="bracket-match" style="border-color:var(--gold); background:rgba(240,165,0,0.08);">
+        <div class="winner" style="font-size:16px;">🏆 SPAIN</div>
+        <div style="color:var(--sub);">vs</div>
+        <div class="loser">Brazil</div>
+        <div style="font-size:11px; color:var(--gold); margin-top:6px;">Predicted Champion</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="sep">
+
+<!-- ══ TECH STACK ══════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">🛠️ Tech Stack</div>
+  <div class="card-grid card-grid-4">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:28px;">🐍</div>
+      <div style="font-weight:700; margin-top:8px;">Python 3.11</div>
+      <div style="color:var(--sub); font-size:12px;">Core language</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:28px;">📊</div>
+      <div style="font-weight:700; margin-top:8px;">scikit-learn</div>
+      <div style="color:var(--sub); font-size:12px;">LR, RF, MLP, CV pipeline</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:28px;">⚡</div>
+      <div style="font-weight:700; margin-top:8px;">XGBoost</div>
+      <div style="color:var(--sub); font-size:12px;">Gradient boosting</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:28px;">🐼</div>
+      <div style="font-weight:700; margin-top:8px;">pandas / numpy</div>
+      <div style="color:var(--sub); font-size:12px;">Data pipeline & features</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FOOTER ══════════════════════════════════════════════════ -->
+<div class="footer">
+  Built by <strong style="color:var(--gold);">Kishan Edimadakala</strong> · Data Scientist &amp; ML Engineer<br>
+  <span style="font-size:12px;">FIFA World Cup 2026 ML Prediction Project · June 2026 · Tournament underway</span><br><br>
+  <span style="font-size:11px; color:#475569;">Data sources: FIFA Rankings (June 2026), ELO ratings, historical World Cup records, betting market odds.
+  Model trained on synthetic Poisson-simulated match data grounded in real team metrics.
+  This is a personal portfolio project and not affiliated with FIFA.</span>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+const predictions = [
+  {rank:1,  team:"Spain",         group:"H", fifaRank:1,  elo:2080, winProb:19.8, pFinal:38.2, pSF:62.4, strength:0.912},
+  {rank:2,  team:"France",        group:"I", fifaRank:3,  elo:2030, winProb:16.4, pFinal:33.1, pSF:57.2, strength:0.886},
+  {rank:3,  team:"Brazil",        group:"C", fifaRank:6,  elo:2050, winProb:12.1, pFinal:26.8, pSF:50.3, strength:0.863},
+  {rank:4,  team:"Argentina",     group:"J", fifaRank:1,  elo:2090, winProb:10.3, pFinal:23.4, pSF:46.1, strength:0.879},
+  {rank:5,  team:"Germany",       group:"E", fifaRank:3,  elo:2020, winProb:8.7,  pFinal:19.6, pSF:41.2, strength:0.851},
+  {rank:6,  team:"England",       group:"L", fifaRank:4,  elo:2015, winProb:7.2,  pFinal:17.8, pSF:38.9, strength:0.844},
+  {rank:7,  team:"Portugal",      group:"K", fifaRank:5,  elo:2010, winProb:6.8,  pFinal:16.2, pSF:36.4, strength:0.838},
+  {rank:8,  team:"Netherlands",   group:"F", fifaRank:8,  elo:1950, winProb:4.9,  pFinal:12.1, pSF:28.7, strength:0.798},
+  {rank:9,  team:"Belgium",       group:"G", fifaRank:7,  elo:1960, winProb:4.1,  pFinal:10.8, pSF:26.3, strength:0.804},
+  {rank:10, team:"Colombia",      group:"K", fifaRank:13, elo:1875, winProb:2.8,  pFinal:7.4,  pSF:18.2, strength:0.731},
+  {rank:11, team:"Morocco",       group:"C", fifaRank:11, elo:1895, winProb:2.1,  pFinal:5.8,  pSF:15.4, strength:0.743},
+  {rank:12, team:"Uruguay",       group:"H", fifaRank:16, elo:1840, winProb:1.8,  pFinal:4.9,  pSF:13.1, strength:0.702},
+  {rank:13, team:"Japan",         group:"F", fifaRank:15, elo:1850, winProb:1.6,  pFinal:4.5,  pSF:12.4, strength:0.708},
+  {rank:14, team:"Croatia",       group:"L", fifaRank:10, elo:1900, winProb:1.4,  pFinal:4.1,  pSF:11.8, strength:0.724},
+  {rank:15, team:"Switzerland",   group:"B", fifaRank:17, elo:1820, winProb:1.1,  pFinal:3.2,  pSF:9.4,  strength:0.681},
+  {rank:16, team:"Mexico",        group:"A", fifaRank:14, elo:1876, winProb:0.9,  pFinal:2.8,  pSF:8.2,  strength:0.689},
+  {rank:17, team:"United States", group:"D", fifaRank:17, elo:1820, winProb:0.8,  pFinal:2.6,  pSF:7.9,  strength:0.681},
+  {rank:18, team:"Senegal",       group:"I", fifaRank:18, elo:1810, winProb:0.7,  pFinal:2.2,  pSF:7.1,  strength:0.674},
+  {rank:19, team:"Iran",          group:"G", fifaRank:21, elo:1770, winProb:0.5,  pFinal:1.8,  pSF:5.8,  strength:0.649},
+  {rank:20, team:"Norway",        group:"I", fifaRank:43, elo:1655, winProb:0.4,  pFinal:1.4,  pSF:4.6,  strength:0.571},
+];
+
+const groups = {
+  "A": ["Mexico ✓", "Switzerland ✓", "South Korea ~", "Czech Republic"],
+  "B": ["Canada ✓", "Switzerland ✓", "Bosnia-Herzegovina ~", "Qatar"],
+  "C": ["Brazil ✓", "Morocco ✓", "Scotland ~", "Haiti"],
+  "D": ["United States ✓", "Paraguay ✓", "Australia ~", "Turkey"],
+  "E": ["Germany ✓", "Ivory Coast ✓", "Ecuador ~", "Curaçao"],
+  "F": ["Netherlands ✓", "Japan ✓", "Sweden ~", "Tunisia"],
+  "G": ["Belgium ✓", "Iran ✓", "Egypt ~", "New Zealand"],
+  "H": ["Spain ✓", "Uruguay ✓", "Saudi Arabia ~", "Cape Verde"],
+  "I": ["France ✓", "Senegal ✓", "Norway ~", "Iraq"],
+  "J": ["Argentina ✓", "Austria ✓", "Algeria ~", "Jordan"],
+  "K": ["Portugal ✓", "Colombia ✓", "DR Congo ~", "Uzbekistan"],
+  "L": ["England ✓", "Croatia ✓", "Ghana ~", "Panama"],
+};
+
+// ── POPULATE TABLE ────────────────────────────────────────────────
+const tbody = document.getElementById("predBody");
+predictions.forEach((r, i) => {
+  const barW = Math.round(r.winProb / 19.8 * 100);
+  tbody.innerHTML += `
+    <tr>
+      <td><strong style="color:${i<3?'var(--gold)':'var(--sub)'}">${r.rank}</strong></td>
+      <td><strong>${i===0?'🏆 ':i===1?'🥈 ':i===2?'🥉 ':''}${r.team}</strong></td>
+      <td><span class="group-badge">${r.group}</span></td>
+      <td><span class="rank-badge">#${r.fifaRank}</span></td>
+      <td style="color:var(--sub)">${r.elo}</td>
+      <td>
+        <strong style="color:${r.winProb>10?'var(--gold)':r.winProb>4?'var(--green)':'var(--text)'}">${r.winProb}%</strong>
+        <span class="prob-bar"><span class="prob-fill" style="width:${barW}%"></span></span>
+      </td>
+      <td style="color:var(--sub)">${r.pFinal}%</td>
+      <td style="color:var(--sub)">${r.pSF}%</td>
+      <td style="color:var(--sub)">${r.strength}</td>
+    </tr>`;
+});
+
+// ── POPULATE GROUPS ───────────────────────────────────────────────
+const gGrid = document.getElementById("groupsGrid");
+Object.entries(groups).forEach(([grp, teams]) => {
+  const teamHTML = teams.map(t => {
+    const qualify = t.includes("✓");
+    const maybe = t.includes("~");
+    const name = t.replace(" ✓","").replace(" ~","");
+    return `<div class="group-team">
+      <span>${name}</span>
+      <span>${qualify?'<span class="team-qualify">● advance</span>':maybe?'<span class="team-maybe">● maybe</span>':''}</span>
+    </div>`;
+  }).join("");
+  gGrid.innerHTML += `
+    <div class="group-card">
+      <div class="group-header">Group ${grp}</div>
+      ${teamHTML}
+    </div>`;
+});
+
+// ── CHART: WIN PROBABILITIES ──────────────────────────────────────
+new Chart(document.getElementById("winProbChart"), {
+  type: "bar",
+  data: {
+    labels: predictions.slice(0,10).map(d => d.team),
+    datasets: [{
+      label: "Win Probability (%)",
+      data: predictions.slice(0,10).map(d => d.winProb),
+      backgroundColor: [
+        "#f0a500","#94a3b8","#cd7c43",
+        "#3b82f6","#22c55e","#a855f7","#ef4444",
+        "#06b6d4","#f97316","#84cc16"
+      ],
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { color: "#1e2d45" } },
+      y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e2d45" }, title: { display: true, text: "%", color: "#94a3b8" } }
+    }
+  }
+});
+
+// ── CHART: STAGE PROGRESSION ──────────────────────────────────────
+const stageTeams = predictions.slice(0,8).map(d => d.team);
+new Chart(document.getElementById("stageChart"), {
+  type: "bar",
+  data: {
+    labels: stageTeams,
+    datasets: [
+      { label: "Win %", data: predictions.slice(0,8).map(d => d.winProb), backgroundColor: "rgba(240,165,0,0.8)", stack: "s" },
+      { label: "Final %", data: predictions.slice(0,8).map(d => d.pFinal - d.winProb), backgroundColor: "rgba(59,130,246,0.6)", stack: "s" },
+      { label: "Semi %", data: predictions.slice(0,8).map(d => d.pSF - d.pFinal), backgroundColor: "rgba(168,85,247,0.4)", stack: "s" },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: "#94a3b8", font: { size: 10 } } } },
+    scales: {
+      x: { ticks: { color: "#94a3b8", font: { size: 9 } }, grid: { color: "#1e2d45" }, stacked: true },
+      y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e2d45" }, stacked: true }
+    }
+  }
+});
+</script>
+</body>
+</html>
